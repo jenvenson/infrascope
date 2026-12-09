@@ -11,6 +11,37 @@
 
 ---
 
+## 界面效果预览
+
+> 以下示例截图均来自实际部署环境控制台（已对真实 IP 地址、主机名、集群名等环境信息进行脱敏处理）。
+
+### 1. 健康总览（精密浅色 & 夜间大屏模式）
+
+| 精密浅色主题 | 夜间大屏模式 |
+| :---: | :---: |
+| ![健康总览-精密浅色](docs/screenshots/health-overview-light.png) | ![健康总览-夜间大屏](docs/screenshots/health-overview-dark.png) |
+
+### 2. 多集群统一总控（`--hub-only`）与交互式网络拓扑
+
+| 多集群统一总控台 | 端到端交互式网络拓扑 |
+| :---: | :---: |
+| ![多集群总览](docs/screenshots/multi-cluster.png) | ![网络拓扑与网关](docs/screenshots/network-topology.png) |
+
+### 3. 物理交换机遥测、GPU 算力与计算节点监控
+
+| 物理交换机监控 | NVIDIA GPU 深度实时监控 |
+| :---: | :---: |
+| ![交换机监控](docs/screenshots/switch-monitor.png) | ![GPU与算力](docs/screenshots/gpu-compute.png) |
+
+<details>
+<summary>展开查看：计算节点网络与集群连通性监控</summary>
+
+![网卡与集群监控](docs/screenshots/nic-cluster.png)
+
+</details>
+
+---
+
 ## 快速部署与运行
 
 ### 1. 生产环境离线包一键安装 / 升级
@@ -155,7 +186,7 @@ infrascope/
 │   └── storage-baseline.example.json
 ├── profiles/                # 服务启动依赖模板目录（含 services.example.json，自定义保存至 services.json）
 ├── scripts/                 # package-release.sh、bundle-tools.sh、verify-distro.sh
-├── docs/                    # 《运维部署与维护操作手册.md》《工具包规范.md》《多发行版实机验收清单.md》
+├── docs/                    # 运维手册、工具包规范、实机验收清单及界面预览截图（screenshots/）
 ├── data/                    # 运行期状态：token、switches.json、metrics_history.jsonl、err baseline、ssh_known_hosts
 └── reports/                 # 历史巡检 JSON 报告
 ```
