@@ -1,0 +1,24 @@
+changelog:
+  exclude:
+    labels:
+      - ignore-for-release
+  categories:
+    - title: 安全加固
+      labels:
+        - security
+    - title: 新增功能与驱动适配
+      labels:
+        - enhancement
+        - feature
+    - title: 问题修复
+      labels:
+        - bug
+        - fix
+    - title: 文档与工程化
+      labels:
+        - documentation
+        - ci
+        - chore
+    - title: 其他变更
+      labels:
+        - "*"

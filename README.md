@@ -230,7 +230,7 @@ cd ..
 
 ---
 
-## 从 Preview 版本升级
+## 版本升级与数据保留
 
 1. 解压新版离线包后，使用 `sudo ./infrascope/install.sh --dir /opt/infrascope --restart --port 8765` 自动同步程序、脚本、`VERSION` 与 `README.md`，**现有 `data/`、`reports/`、`config/` 与已有 `tools/` 会被自动保留**。
 2. 若手动升级解压至新目录，请按需迁移旧目录中的 `data/`、`reports/`、`config/` 及 `profiles/`；旧版 `data/switches.json`（缺少 `protocol` 字段默认按 `ssh` 解析）均可无缝兼容，升级后执行一次「开始巡检」即可生成包含最新结构（如计算节点健康、交换机错包增量、本机虚机拓扑关联）的报告。
