@@ -1,0 +1,32 @@
+name: Bug 反馈 (Bug Report)
+description: 反馈巡检采集、网络拓扑、交换机驱动或 Web 控制台中的问题
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述
+      description: 清晰描述您遇到的问题及预期行为
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: InfraScope 版本与运行方式
+      placeholder: "例如：v1.0.0（--systemd / --hub-only / Nginx 子路径反代）"
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: 操作系统与 CPU 架构
+      placeholder: "例如：Ubuntu 24.04 / Kylin V10 / openEuler 22.03 (x86_64 / aarch64 / loongarch64)"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 复现步骤与脱敏日志
+      description: 请粘贴相关报错信息或 `data/server.log` 片段（注意先脱敏 IP、主机名和 Token！）
+      render: shell

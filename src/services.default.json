@@ -1,0 +1,46 @@
+{
+  "name": "通用微服务依赖示例",
+  "active_when": "any",
+  "services": [
+    {
+      "id": "postgres",
+      "role": "middleware",
+      "container_names": ["postgres", "postgresql"],
+      "container_patterns": ["*postgres*"],
+      "depends_on": [],
+      "readiness": {"type": "docker_health"}
+    },
+    {
+      "id": "redis",
+      "role": "middleware",
+      "container_names": ["redis"],
+      "container_patterns": ["*redis*"],
+      "depends_on": [],
+      "readiness": {"type": "docker_health"}
+    },
+    {
+      "id": "backend-api",
+      "role": "app",
+      "container_names": ["backend-api", "api-server"],
+      "container_patterns": ["*api*"],
+      "depends_on": ["postgres", "redis"],
+      "readiness": {"type": "docker_health"}
+    },
+    {
+      "id": "worker",
+      "role": "app",
+      "container_names": ["worker"],
+      "container_patterns": ["*worker*", "*celery*"],
+      "depends_on": ["postgres", "redis"],
+      "readiness": {"type": "docker_health"}
+    },
+    {
+      "id": "nginx-gateway",
+      "role": "app",
+      "container_names": ["nginx", "gateway"],
+      "container_patterns": ["*nginx*", "*gateway*"],
+      "depends_on": ["backend-api"],
+      "readiness": {"type": "docker_health"}
+    }
+  ]
+}

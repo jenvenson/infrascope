@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go 1.23
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Check Go formatting
+        run: |
+          unformatted=$(gofmt -l src/*.go)
+          if [ -n "$unformatted" ]; then
+            echo "Files not formatted with gofmt:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: Check frontend JS syntax and security rules
+        run: |
+          node -e '
+            const fs = require("fs");
+            const h = fs.readFileSync("src/index.html", "utf8");
+            const scripts = [...h.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+            if (scripts.length === 0) throw new Error("no <script> found");
+            scripts.forEach(s => new Function(s[1]));
+            const ih = (h.match(/innerHTML/g) || []).length;
+            const ta = (h.match(/transition:\s*all/g) || []).length;
+            console.log({ scripts: scripts.length, innerHTML: ih, transitionAll: ta });
+            if (ih !== 0) throw new Error("innerHTML is forbidden");
+            if (ta !== 0) throw new Error("transition: all is forbidden");
+          '
+
+      - name: Cross-arch go vet
+        working-directory: src
+        run: |
+          GOOS=linux GOARCH=amd64 go vet ./...
+          GOOS=linux GOARCH=arm64 go vet ./...
+          GOOS=linux GOARCH=loong64 go vet ./...
+
+      - name: Run unit tests and race detector
+        working-directory: src
+        run: |
+          go test -v ./...
+          go test -race ./...

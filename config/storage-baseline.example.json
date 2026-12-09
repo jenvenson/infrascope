@@ -1,0 +1,5 @@
+{
+  "mounts": [
+    {"path": "/mnt/data", "source": "UUID=填写已确认的实际文件系统UUID"}
+  ]
+}

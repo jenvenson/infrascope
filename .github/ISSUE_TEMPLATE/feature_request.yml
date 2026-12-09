@@ -1,0 +1,18 @@
+name: 功能建议与硬件适配 (Feature Request)
+description: 提交新功能建议，或申请适配新的交换机型号 / RAID 卡 / GPU 工具
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: 需求说明
+      description: 希望增加的功能或需要适配的硬件/交换机型号（如：某厂商交换机 SNMP OID 或 CLI 输出）
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: 脱敏样本或参考输出（如适用）
+      description: 如申请适配新交换机/RAID 工具，可附上已脱敏的只读命令返回样本
+      render: text

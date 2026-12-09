@@ -1,0 +1,40 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go 1.23
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+
+      - name: Run unit tests before packaging
+        working-directory: src
+        run: go test -race ./...
+
+      - name: Build multi-arch release packages
+        run: |
+          ./scripts/package-release.sh --build --arch all --name "infrascope-${GITHUB_REF_NAME}-linux-all"
+          ./scripts/package-release.sh --build --arch amd64 --name "infrascope-${GITHUB_REF_NAME}-linux-amd64"
+          ./scripts/package-release.sh --build --arch arm64 --name "infrascope-${GITHUB_REF_NAME}-linux-arm64"
+          ./scripts/package-release.sh --build --arch loong64 --name "infrascope-${GITHUB_REF_NAME}-linux-loong64"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.tar.gz
+            dist/*.tar.gz.sha256
+          generate_release_notes: true
