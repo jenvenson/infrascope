@@ -47,6 +47,10 @@ cd ..
 ./scripts/package-release.sh --build
 ```
 
+## 版本号管理
+
+版本号唯一来源为仓库根目录 `VERSION` 文件，发版时只需修改该文件（Tag 须为 `v` + `VERSION` 内容，Release 工作流会校验）。`scripts/package-release.sh --build` 会自动通过 `-ldflags "-X main.version=$(cat VERSION)"` 注入；本地直接 `go build` 时版本显示为 `dev`。
+
 ## 提交信息约定
 
 推荐使用清晰的 Conventional Commits 前缀：

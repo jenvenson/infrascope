@@ -1183,18 +1183,14 @@ func collectGatewayDetails(ctx context.Context, gwName, ip string, port int, hos
 	subCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
 	remoteCmd := `for p in /sys/class/net/*; do i=$(basename "$p"); [ "$i" = "lo" ] && continue; echo "$i|$(readlink -f "$p/device" 2>/dev/null)|$(cat "$p/address" 2>/dev/null)|$(cat "$p/operstate" 2>/dev/null)|$(cat "$p/speed" 2>/dev/null)"; done; echo "===ADDR==="; ip -o -4 addr show; echo "===ROUTE==="; ip route show; echo "===NAT==="; iptables -t nat -S`
-	cmd := exec.CommandContext(
-		subCtx,
-		sshPath,
+	args := []string{
 		"-o", "BatchMode=yes",
 		"-o", "ConnectTimeout=2",
-		"-o", "StrictHostKeyChecking=no",
-		"-o", "UserKnownHostsFile=/dev/null",
 		"-o", "LogLevel=ERROR",
-		"-p", strconv.Itoa(port),
-		ip,
-		remoteCmd,
-	)
+	}
+	args = append(args, sshHostKeyArgs()...)
+	args = append(args, "-p", strconv.Itoa(port), ip, remoteCmd)
+	cmd := exec.CommandContext(subCtx, sshPath, args...)
 	out, err := cmd.Output()
 	if err != nil {
 		return nil

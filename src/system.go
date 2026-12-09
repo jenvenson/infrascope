@@ -1116,10 +1116,9 @@ func runRemoteSSHProbeWithOpts(ctx context.Context, sshBin, host string, opts Re
 	args := []string{
 		"-o", "BatchMode=yes",
 		"-o", "ConnectTimeout=3",
-		"-o", "StrictHostKeyChecking=no",
-		"-o", "UserKnownHostsFile=/dev/null",
 		"-o", "LogLevel=ERROR",
 	}
+	args = append(args, sshHostKeyArgs()...)
 	if opts.Port > 0 && opts.Port != 22 && opts.Port <= 65535 {
 		args = append(args, "-p", strconv.Itoa(opts.Port))
 	}
@@ -1136,6 +1135,13 @@ func runRemoteSSHProbeWithOpts(ctx context.Context, sshBin, host string, opts Re
 	txt = string(b)
 	if runErr != nil {
 		low := strings.ToLower(txt + " " + runErr.Error())
+		if isSSHHostKeyFailure(low) {
+			hk := host
+			if i := strings.LastIndex(hk, "@"); i >= 0 {
+				hk = hk[i+1:]
+			}
+			return "", "认证受限", sshHostKeyFailureDetail(hk, opts.Port), false
+		}
 		if strings.Contains(low, "permission denied") || strings.Contains(low, "publickey") || strings.Contains(low, "authentication") {
 			return "", "认证受限", "未配置免密 SSH 公钥认证", false
 		}

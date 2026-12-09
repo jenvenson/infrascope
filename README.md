@@ -156,7 +156,7 @@ infrascope/
 ├── profiles/                # 服务启动依赖模板目录（含 services.example.json，自定义保存至 services.json）
 ├── scripts/                 # package-release.sh、bundle-tools.sh、verify-distro.sh
 ├── docs/                    # 《运维部署与维护操作手册.md》《工具包规范.md》《多发行版实机验收清单.md》
-├── data/                    # 运行期状态：token、switches.json、metrics_history.jsonl、err baseline
+├── data/                    # 运行期状态：token、switches.json、metrics_history.jsonl、err baseline、ssh_known_hosts
 └── reports/                 # 历史巡检 JSON 报告
 ```
 

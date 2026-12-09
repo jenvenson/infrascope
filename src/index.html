@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>InfraScope v1.0.0 · 基础设施健康诊断</title>
+<title>InfraScope · 基础设施健康诊断</title>
 <script>try{if(localStorage.getItem('infrascope_theme')==='dark')document.documentElement.dataset.theme='dark';}catch{}</script>
 <style>
 :root{
@@ -564,7 +564,7 @@ button.rail-hub-back:hover{background:rgba(56,189,248,0.2);border-color:var(--ra
           </svg>
         </button>
       </div>
-      <div class="brand-cn" id="brandVer">基础设施 · 健康诊断 · v1.0.0</div>
+      <div class="brand-cn" id="brandVer">基础设施 · 健康诊断</div>
     </div>
     <nav class="rail-nav" id="nav"></nav>
     <div class="rail-foot">
@@ -613,7 +613,7 @@ button.rail-hub-back:hover{background:rgba(56,189,248,0.2);border-color:var(--ra
       </svg>
       <div>
         <div class="modal-brand-name">InfraScope</div>
-        <div class="modal-brand-sub">基础设施 · 健康诊断控制台 · v1.0.0</div>
+        <div class="modal-brand-sub">基础设施 · 健康诊断控制台</div>
       </div>
     </div>
     <h2 id="loginTitle">访问验证</h2>
@@ -4491,7 +4491,7 @@ async function connect(raw,silent=false){
     }else if(page==='多集群总览'){
       page='健康总览';
     }
-    if(info.version&&$('brandVer'))$('brandVer').textContent='基础设施 · 健康诊断 · v'+info.version;
+    if(info.version){if($('brandVer'))$('brandVer').textContent='基础设施 · 健康诊断 · v'+info.version;document.title='InfraScope v'+info.version+' · 基础设施健康诊断';}
     msg('');
     if(!hubOnly){
       try{report=await api('/api/report?id=latest')}catch{}

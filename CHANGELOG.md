@@ -14,5 +14,9 @@
 - **双主题控制台与夜间大屏模式**：支持「精密浅色」与「夜间大屏」主题切换、全屏大屏、60 秒定时自动刷新开关、多格式报告导出（HTML / Word DOCX / CSV / JSON）与历史基线对比（Diff）。
 - **多集群统一总控（`--hub-only`）**：同一二进制支持总控角色部署（不采集主控机自身指标），集中汇聚多集群健康状态，支持顶栏任意页面跨集群切换、远程触发巡检及安全代理转发（兼容 Nginx `/` 与 `/infrascope/` 子路径反代）。
 
+### 安全
+- **SSH 主机密钥校验**：计算节点探测、虚拟网关探测与交换机 SSH PTY 会话不再使用 `StrictHostKeyChecking=no` + `UserKnownHostsFile=/dev/null`，改为 `accept-new`（首次信任）并持久化至 `data/ssh_known_hosts`；主机公钥变更时拒绝连接，计算节点在「故障诊断」中标记为高风险并给出 `ssh-keygen -R` 处置命令。
+
 ### 工程化与构建
 - 纯 Go 1.23 标准库构建（零第三方模块依赖），原生支持 Linux `x86_64`、`aarch64` 与龙芯 `loongarch64` 静态二进制打包及 `systemd` 一键托管脚本。
+- **版本号单一来源**：移除 `main.go` 中硬编码的版本常量，改由 `scripts/package-release.sh` 读取根目录 `VERSION` 并通过 `-ldflags "-X main.version=..."` 注入（未注入时显示 `dev`）；前端标题与品牌栏版本改为从 `/api/info` 动态获取；Release 工作流新增 Git Tag 与 `VERSION` 一致性校验。

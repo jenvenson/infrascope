@@ -481,7 +481,9 @@ func buildComputeHealthSection(r *Report, nodes []ComputeNodeHealth) Section {
 
 		if r != nil {
 			target := nd.NodeName + " (" + nd.IP + ")"
-			if nd.Status == "认证受限" {
+			if nd.Status == "认证受限" && strings.Contains(nd.Error, "SSH 主机密钥") {
+				r.add("高风险", "计算节点", target, nd.Error, "确认该节点近期是否重装系统或更换 SSH 主机密钥；若无变更，请排查管理网络是否存在中间人劫持")
+			} else if nd.Status == "认证受限" {
 				r.add("采集受限", "计算节点", target, "计算节点免密 SSH 认证受限，无法采集磁盘、RAID 与 GPU 健康", "请配置控制节点到该计算节点的 SSH 免密公钥认证，或在设置中心调整 SSH 用户名/私钥")
 			} else if nd.Status == "不可达" {
 				r.add("高风险", "计算节点", target, "计算节点不可达："+nd.Error, "检查计算节点电源状态、管理网链路与 SSH 服务")

@@ -1,6 +1,7 @@
 # 编译与离线发布产物
 bin/
 dist/
+src/infrascope
 toolpacks/*.tar.gz
 toolpacks/*.tgz
 toolpacks/*.zip

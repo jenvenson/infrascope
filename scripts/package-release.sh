@@ -106,8 +106,8 @@ sha256_stream() {
 if [[ $DO_BUILD -eq 0 && -d "$ROOT_DIR/src" ]] && command -v go >/dev/null 2>&1; then
   for ga in "${GO_ARCHS[@]}"; do
     BIN_FILE="$ROOT_DIR/bin/infrascope-linux-$ga"
-    if [[ ! -f "$BIN_FILE" ]] || find "$ROOT_DIR/src" -type f -newer "$BIN_FILE" | grep -q .; then
-      echo "[自动编译] 检测到 src/ 源码较 bin/ 更新，自动重新编译最新二进制..."
+    if [[ ! -f "$BIN_FILE" ]] || find "$ROOT_DIR/src" "$ROOT_DIR/VERSION" -type f -newer "$BIN_FILE" 2>/dev/null | grep -q .; then
+      echo "[自动编译] 检测到 src/ 源码或 VERSION 较 bin/ 更新，自动重新编译最新二进制..."
       DO_BUILD=1
       break
     fi
@@ -116,12 +116,18 @@ fi
 
 if [[ $DO_BUILD -eq 1 ]]; then
   command -v go >/dev/null 2>&1 || { echo "启用 --build 需要本机安装 go" >&2; exit 1; }
+  # 版本号唯一来源：仓库根目录 VERSION 文件，编译时注入 main.version
+  APP_VERSION="$(tr -d ' \t\r\n' < "$ROOT_DIR/VERSION" 2>/dev/null || true)"
+  if [[ ! "$APP_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$ ]]; then
+    echo "VERSION 文件缺失或格式非法（期望语义化版本如 1.2.3）: '${APP_VERSION}'" >&2
+    exit 1
+  fi
   mkdir -p "$ROOT_DIR/bin"
   for ga in "${GO_ARCHS[@]}"; do
     echo "[编译] GOOS=linux GOARCH=$ga ..."
     (
       cd "$ROOT_DIR/src"
-      CGO_ENABLED=0 GOOS=linux GOARCH="$ga" go build -ldflags "-s -w" -o "$ROOT_DIR/bin/infrascope-linux-$ga" .
+      CGO_ENABLED=0 GOOS=linux GOARCH="$ga" go build -ldflags "-s -w -X main.version=$APP_VERSION" -o "$ROOT_DIR/bin/infrascope-linux-$ga" .
     )
   done
 fi

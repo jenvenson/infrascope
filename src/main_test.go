@@ -18,6 +18,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -4388,11 +4389,13 @@ func TestVersionMatchesRootFile(t *testing.T) {
 		t.Fatalf("read ../VERSION failed: %v", err)
 	}
 	rootVer := strings.TrimSpace(string(b))
-	if rootVer == "" {
-		t.Fatal("VERSION file is empty")
+	if !regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$`).MatchString(rootVer) {
+		t.Fatalf("VERSION file must be a semantic version, got %q", rootVer)
 	}
-	if rootVer != version {
-		t.Fatalf("VERSION mismatch: root=%q main.go=%q", rootVer, version)
+	// 版本号由构建时 -ldflags "-X main.version=..." 从 VERSION 注入；
+	// 未注入时为 dev，注入后必须与 VERSION 一致。
+	if version != "dev" && rootVer != version {
+		t.Fatalf("VERSION mismatch: root=%q injected=%q", rootVer, version)
 	}
 }
 

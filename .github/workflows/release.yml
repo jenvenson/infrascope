@@ -20,6 +20,14 @@ jobs:
         with:
           go-version: "1.23"
 
+      - name: Verify tag matches VERSION file
+        run: |
+          want="v$(tr -d ' \t\r\n' < VERSION)"
+          if [ "$GITHUB_REF_NAME" != "$want" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match VERSION file ($want)"
+            exit 1
+          fi
+
       - name: Run unit tests before packaging
         working-directory: src
         run: go test -race ./...

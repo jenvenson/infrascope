@@ -206,9 +206,8 @@ func openSwitchSSHSessionWithKey(ctx context.Context, host string, port int, use
 	args := []string{
 		"-tt",
 		"-p", strconv.Itoa(port),
-		"-o", "StrictHostKeyChecking=no",
-		"-o", "UserKnownHostsFile=/dev/null",
 	}
+	args = append(args, sshHostKeyArgs()...)
 	if keyPath != "" {
 		args = append(args,
 			"-i", keyPath,
@@ -275,6 +274,8 @@ func openSwitchSSHSessionWithKey(ctx context.Context, host string, port int, use
 	tag, delta1, nextPos, ok1 := sess.waitPrompt(0, 7*time.Second, func(d string) (string, bool) {
 		low := strings.ToLower(stripSwitchANSI(d))
 		switch {
+		case isSSHHostKeyFailure(low):
+			return "hostkey_fail", true
 		case strings.Contains(low, "permission denied") || strings.Contains(low, "authentication failed"):
 			return "auth_fail", true
 		case strings.Contains(low, "connection refused") || strings.Contains(low, "no route to host") || strings.Contains(low, "timed out"):
@@ -288,6 +289,10 @@ func openSwitchSSHSessionWithKey(ctx context.Context, host string, port int, use
 		}
 	})
 	sess.pos = nextPos
+	if tag == "hostkey_fail" {
+		sess.Close("quit")
+		return nil, fmt.Errorf("交换机 %s", sshHostKeyFailureDetail(host, port))
+	}
 	if !ok1 || tag == "conn_fail" || tag == "auth_fail" {
 		sess.Close("quit")
 		errTxt := strings.TrimSpace(stripSwitchANSI(delta1))

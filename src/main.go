@@ -28,7 +28,9 @@ import (
 //go:embed index.html services.default.json
 var assets embed.FS
 
-const version = "1.0.0"
+// version 由构建脚本通过 -ldflags "-X main.version=$(cat VERSION)" 注入，
+// 唯一来源为仓库根目录 VERSION 文件；未注入时（如本地直接 go build/go test）显示 dev。
+var version = "dev"
 
 type Row map[string]string
 type Section struct {
