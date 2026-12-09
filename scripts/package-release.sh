@@ -175,6 +175,7 @@ done
 cp "$ROOT_DIR/scripts/bundle-tools.sh" "$STAGE/scripts/bundle-tools.sh"
 cp "$ROOT_DIR/scripts/verify-distro.sh" "$STAGE/scripts/verify-distro.sh"
 cp -R "$ROOT_DIR/docs/." "$STAGE/docs/"
+rm -rf "$STAGE/docs/screenshots"
 for f in "$ROOT_DIR/config"/*.example.json; do
   [[ -f "$f" ]] && cp "$f" "$STAGE/config/"
 done

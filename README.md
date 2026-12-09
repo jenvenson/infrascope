@@ -1,5 +1,7 @@
-# InfraScope v1.0.0
+# InfraScope
 
+[![CI](https://github.com/jenvenson/infrascope/actions/workflows/ci.yml/badge.svg)](https://github.com/jenvenson/infrascope/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/jenvenson/infrascope)](https://github.com/jenvenson/infrascope/releases)
 ![License](https://img.shields.io/badge/License-Apache--2.0-blue.svg)
 ![Go Version](https://img.shields.io/badge/Go-1.23%2B%20Stdlib%20Only-00ADD8.svg)
 ![Arch](https://img.shields.io/badge/Arch-amd64%20%7C%20arm64%20%7C%20loong64-informational.svg)
@@ -46,11 +48,11 @@
 
 ### 1. 生产环境离线包一键安装 / 升级
 
-解压对应离线发布包后执行内置 `install.sh`（默认安装至 `/opt/infrascope`，升级时自动保留现有 `data/`、`reports/`、`config/` 等运行数据）：
+前往 [GitHub Releases](https://github.com/jenvenson/infrascope/releases) 下载对应架构的离线发布包（`linux-all` 全架构包或单架构包）及 `.sha256` 校验文件，解压后执行内置 `install.sh`（默认安装至 `/opt/infrascope`，升级时自动保留现有 `data/`、`reports/`、`config/` 等运行数据）：
 
 ```sh
-sha256sum -c infrascope-offline-all-*.tar.gz.sha256
-tar -xzf infrascope-offline-all-*.tar.gz
+sha256sum -c infrascope-v*-linux-all.tar.gz.sha256
+tar -xzf infrascope-v*-linux-all.tar.gz
 sudo ./infrascope/install.sh --dir /opt/infrascope --restart --port 8765
 ```
 
@@ -178,8 +180,8 @@ infrascope/
 ├── run.sh                   # 自动识别架构并启动（默认 umask 077）
 ├── install.sh               # 离线发布包内置：生产一键安装 / 升级 / systemd 托管脚本
 ├── bin/                     # 三架构静态二进制：infrascope-linux-{amd64,arm64,loong64}
-├── tools/                   # 按架构存放的离线只读硬件工具（受信任链权限保护）
-│   ├── x86_64/              # 已预置 smartctl、nvme、storcli、sas3ircu 便携包
+├── tools/                   # 按架构存放的离线只读硬件工具（受信任链权限保护；开源仓默认不含第三方二进制）
+│   ├── x86_64/              # 预留目录（可按规范打包/导入 smartctl、nvme、storcli 等）
 │   ├── aarch64/             # 预留目录（可按规范补充便携工具）
 │   └── loongarch64/         # 预留目录（可按规范补充便携工具）
 ├── config/                  # 运行/模板配置目录（运行期实际配置写入 data/ 与 config/*.json）
@@ -191,7 +193,7 @@ infrascope/
 └── reports/                 # 历史巡检 JSON 报告
 ```
 
-- 已预置的工具见 `tools/x86_64/`（`smartctl`、`nvme`、`storcli`、`sas3ircu`）；其余架构或厂商专用 CLI（如 `perccli`、`ssacli`、`arcconf`、`megacli`、`npu-smi` 等）可通过 `./scripts/bundle-tools.sh` 制作离线便携包，或通过 `./run.sh --import-tool <路径> --sha256 <SHA256>` 及控制台「工具中心」安全导入。仅支持便携 TAR.GZ/ZIP 工具包，不接受 RPM/DEB 安装。
+- 开源仓库默认不随包附带第三方外部工具二进制（`tools/<arch>/` 仅保留架构目录与说明）；如需在离线主机补充 `smartctl`、`nvme`、`storcli`、`sas3ircu`、`perccli`、`ssacli`、`arcconf`、`megacli`、`npu-smi` 等便携工具，可通过 `./scripts/bundle-tools.sh` 在已有环境制作离线便携包，再通过 `./run.sh --import-tool <路径> --sha256 <SHA256>` 或控制台「工具中心」安全导入。仅支持便携 TAR.GZ/ZIP 工具包，不接受 RPM/DEB 安装。
 - 详细部署、日常维护、令牌轮换与故障排查请参阅 [docs/运维部署与维护操作手册.md](docs/运维部署与维护操作手册.md)；工具包制作与发行版验收请参阅 [docs/工具包规范.md](docs/工具包规范.md) 与 [docs/多发行版实机验收清单.md](docs/多发行版实机验收清单.md)。
 
 ---
@@ -209,7 +211,7 @@ infrascope/
 源码位于 `src/`，仅依赖 Go 1.23+ 标准库（`CGO_ENABLED=0` 静态编译）：
 
 ```sh
-# 1. 运行全部单元测试（56 项）与竞态检测
+# 1. 运行全部单元测试（60 项）与竞态检测
 cd src
 go test -v ./...
 go test -race ./...

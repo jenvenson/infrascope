@@ -26,6 +26,25 @@ import (
 	"time"
 )
 
+func newTrustedTempDir(t *testing.T) string {
+	t.Helper()
+	dir, err := os.MkdirTemp(".", ".test-trusted-*")
+	if err != nil {
+		t.Fatalf("MkdirTemp failed: %v", err)
+	}
+	abs, err := filepath.Abs(dir)
+	if err != nil {
+		_ = os.RemoveAll(dir)
+		t.Fatalf("Abs failed: %v", err)
+	}
+	if err := os.Chmod(abs, 0o700); err != nil {
+		_ = os.RemoveAll(abs)
+		t.Fatalf("Chmod failed: %v", err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(abs) })
+	return abs
+}
+
 func TestMountStale(t *testing.T) {
 	h := parseMounts("1 0 8:1 / / rw - ext4 /dev/sda1 rw\n2 1 253:0 / /mnt/data rw - xfs /dev/mapper/san rw")
 	m, ok := best("/mnt/data/mysql", h)
@@ -994,7 +1013,7 @@ func TestHostProfileAndToolRecommend(t *testing.T) {
 	if matchBin != "" {
 		if binData, err := os.ReadFile(matchBin); err == nil {
 			oldHome := home
-			home = t.TempDir()
+			home = newTrustedTempDir(t)
 			defer func() { home = oldHome }()
 			toolDir := filepath.Join(home, "tools", arch(), "smartctl")
 			os.MkdirAll(filepath.Join(home, "tools"), 0755)
@@ -1022,11 +1041,11 @@ ctrl|/sys/devices/pci0000:00/0000:00:02.0/0000:01:00.0/virtio0|52:54:00:e5:f8:fd
 ===ADDR===
 1: lo    inet 127.0.0.1/8 scope host lo\       valid_lft forever preferred_lft forever
 2: ctrl    inet 10.20.1.12/29 brd 10.20.1.15 scope global ctrl\       valid_lft forever preferred_lft forever
-3: wan    inet 10.99.99.149/24 brd 10.99.99.255 scope global wan\       valid_lft forever preferred_lft forever
+3: wan    inet 198.51.100.149/24 brd 198.51.100.255 scope global wan\       valid_lft forever preferred_lft forever
 4: lan    inet 10.20.1.1/30 brd 10.20.1.3 scope global lan\       valid_lft forever preferred_lft forever
 ===ROUTE===
-default via 10.99.99.240 dev wan proto static
-10.99.99.0/24 dev wan proto kernel scope link src 10.99.99.149
+default via 198.51.100.254 dev wan proto static
+198.51.100.0/24 dev wan proto kernel scope link src 198.51.100.149
 100.64.0.0/10 via 10.20.1.2 dev lan proto static
 10.20.1.0/30 dev lan proto kernel scope link src 10.20.1.1
 10.20.1.8/29 dev ctrl proto kernel scope link src 10.20.1.12
@@ -1037,9 +1056,9 @@ default via 10.99.99.240 dev wan proto static
 -P POSTROUTING ACCEPT
 -A PREROUTING -i wan -p tcp -m tcp --dport 8765 -j DNAT --to-destination 10.20.10.1:8765
 -A PREROUTING -i wan -p tcp -m tcp --dport 22 -j DNAT --to-destination 10.20.10.1:22
--A PREROUTING -d 10.99.99.149/32 -i lan -p tcp -m tcp --dport 80 -j DNAT --to-destination 10.20.1.9:80
--A PREROUTING -d 10.99.99.149/32 -i wan -p tcp -m tcp --dport 10151 -m comment --comment "<Node: control_services> <Proxy: ns_2> <VNI: 0>: tcp://169.254.160.1:1194" -j DNAT --to-destination 169.254.160.1:1194
--A PREROUTING -d 10.99.99.149/32 -i wan -p tcp -m tcp --dport 20205 -m comment --comment "<Node: node-worker-2> <Proxy: ns_22> <VNI: 344>: tcp://172.157.144.101:22" -j DNAT --to-destination 100.64.32.22:20205
+-A PREROUTING -d 198.51.100.149/32 -i lan -p tcp -m tcp --dport 80 -j DNAT --to-destination 10.20.1.9:80
+-A PREROUTING -d 198.51.100.149/32 -i wan -p tcp -m tcp --dport 10151 -m comment --comment "<Node: control_services> <Proxy: ns_2> <VNI: 0>: tcp://169.254.160.1:1194" -j DNAT --to-destination 169.254.160.1:1194
+-A PREROUTING -d 198.51.100.149/32 -i wan -p tcp -m tcp --dport 20205 -m comment --comment "<Node: node-worker-2> <Proxy: ns_22> <VNI: 344>: tcp://172.157.144.101:22" -j DNAT --to-destination 100.64.32.22:20205
 -A POSTROUTING -o wan -j MASQUERADE
 -A POSTROUTING -s 10.20.10.1/32 -d 10.20.1.9/32 -p tcp -m tcp --dport 80 -j SNAT --to-source 10.20.1.12
 `
@@ -1047,7 +1066,7 @@ default via 10.99.99.240 dev wan proto static
 	if gw == nil || !gw.Collected {
 		t.Fatalf("expected collected gateway details")
 	}
-	if gw.WANIP != "10.99.99.149" || gw.WANCIDR != "10.99.99.149/24" || gw.WANGateway != "10.99.99.240" || gw.WANHostPCI != "0000:3c:00.0" {
+	if gw.WANIP != "198.51.100.149" || gw.WANCIDR != "198.51.100.149/24" || gw.WANGateway != "198.51.100.254" || gw.WANHostPCI != "0000:3c:00.0" {
 		t.Fatalf("WAN mapping mismatch: %+v", gw)
 	}
 	if gw.LANIP != "10.20.1.1" || gw.LANCIDR != "10.20.1.1/30" || gw.LANNextHop != "10.20.1.2" || gw.LANHostPCI != "0000:3c:00.1" {
@@ -1164,23 +1183,23 @@ lan|/sys/devices/pci0000:00/0000:00:04.1/0000:12:00.0|e8:61:1f:12:d2:57|up|1000
 ctrl|/sys/devices/pci0000:00/0000:00:02.0/0000:01:00.0/virtio0|52:54:00:e5:f8:fd|up|-1
 ===ADDR===
 2: ctrl    inet 10.20.1.12/29 brd 10.20.1.15 scope global ctrl
-3: wan    inet 10.99.99.149/24 brd 10.99.99.255 scope global wan
+3: wan    inet 198.51.100.149/24 brd 198.51.100.255 scope global wan
 4: lan    inet 10.20.1.1/30 brd 10.20.1.3 scope global lan
 ===ROUTE===
-default via 10.99.99.240 dev wan proto static
+default via 198.51.100.254 dev wan proto static
 10.20.10.0/24 via 10.20.1.2 dev lan proto static
 ===NAT===
 -A PREROUTING -i wan -p tcp -m tcp --dport 8765 -j DNAT --to-destination 10.20.10.1:8765
 -A PREROUTING -i wan -p tcp -m tcp --dport 9999 -j DNAT --to-destination 10.20.10.1:9999
--A PREROUTING -d 10.99.99.149/32 -i wan -p tcp -m tcp --dport 20205 -m comment --comment "<Node: node-worker-2> <Proxy: ns_22> <VNI: 344>: tcp://172.157.144.101:22" -j DNAT --to-destination 100.64.32.22:20205
+-A PREROUTING -d 198.51.100.149/32 -i wan -p tcp -m tcp --dport 20205 -m comment --comment "<Node: node-worker-2> <Proxy: ns_22> <VNI: 344>: tcp://172.157.144.101:22" -j DNAT --to-destination 100.64.32.22:20205
 -A POSTROUTING -o wan -j MASQUERADE
 `, detailedHD)
 
 	in := NetTopoInput{
 		Interfaces: []NetIfaceInfo{
 			{Name: "enp59s0f0", MTU: "1600", State: "up", IsPhysical: true},
-			{Name: "eth0_mgmt", MTU: "1500", State: "up", PhysFN: "enp59s0f0", Addrs: []string{"10.20.10.1/24", "169.254.139.1/24"}},
-			{Name: "eth_pxe", MTU: "1500", State: "up", PhysFN: "enp59s0f0", Addrs: []string{"169.254.130.1/24"}},
+			{Name: "eth0_mgmt", MTU: "1500", State: "up", PhysFN: "enp59s0f0", Addrs: []string{"10.20.10.1/24", "10.20.39.1/24"}},
+			{Name: "eth_pxe", MTU: "1500", State: "up", PhysFN: "enp59s0f0", Addrs: []string{"10.20.30.1/24"}},
 			{Name: "eth5_gateway", MTU: "1500", State: "up", Addrs: []string{"10.20.1.9/29"}},
 		},
 		OVS: OVSInfo{
@@ -1296,14 +1315,14 @@ default via 10.99.99.240 dev wan proto static
 	for _, id := range []string{
 		"ingress:wan", "vfio:0000:3c:00.0", "vfio:0000:3c:00.1", "vgw:NETFILTER-GATEWAY",
 		"vm:CONTROL-PROXY-0", "vm:DPDK-META-GATEWAY",
-		"ovs:eth5_gateway", "sub:10.20.1.8/29", "sub:169.254.130.0/24", "sub:169.254.139.0/24", "nic:eth0_mgmt",
+		"ovs:eth5_gateway", "sub:10.20.1.8/29", "sub:10.20.30.0/24", "sub:10.20.39.0/24", "nic:eth0_mgmt",
 		"wl:br0:peer_bh_1", "wl:flow-generate:ovseth",
 	} {
 		if _, ok := nodeMap[id]; !ok {
 			t.Fatalf("expected node %s missing", id)
 		}
 	}
-	if nodeMap["ingress:wan"].IP != "10.99.99.149" || !strings.Contains(nodeMap["ingress:wan"].Sub, "10.99.99.240") {
+	if nodeMap["ingress:wan"].IP != "198.51.100.149" || !strings.Contains(nodeMap["ingress:wan"].Sub, "198.51.100.254") {
 		t.Fatalf("expected ingress:wan WAN IP & gateway, got %+v", nodeMap["ingress:wan"])
 	}
 	if nodeMap["vfio:0000:3c:00.0"].Kind != "wan_nic" || !strings.Contains(nodeMap["vfio:0000:3c:00.0"].Label, "(wan)") {
@@ -1404,7 +1423,7 @@ default via 10.99.99.240 dev wan proto static
 	}
 	var hb bytes.Buffer
 	writeHTML(&hb, rep)
-	if !strings.Contains(hb.String(), "NETFILTER-GATEWAY") || !strings.Contains(hb.String(), "10.99.99.149") || !strings.Contains(hb.String(), "虚拟网关 NAT 端口转发规则") {
+	if !strings.Contains(hb.String(), "NETFILTER-GATEWAY") || !strings.Contains(hb.String(), "198.51.100.149") || !strings.Contains(hb.String(), "虚拟网关 NAT 端口转发规则") {
 		t.Fatalf("HTML report missing virtual gateway WAN or NAT table")
 	}
 
@@ -1670,10 +1689,10 @@ e861-1f12-d257   10         Learned        GE1/0/1                  Y
 	gwDetails := parseGatewayInspectOutput("NETFILTER-GATEWAY", `wan|/sys/devices/pci0000:00/0000:00:02.1/0000:02:00.0|e8:61:1f:12:d2:56|up|1000
 lan|/sys/devices/pci0000:00/0000:00:04.1/0000:12:00.0|e8:61:1f:12:d2:57|up|1000
 ===ADDR===
-3: wan    inet 10.99.99.149/24 brd 10.99.99.255 scope global wan
+3: wan    inet 198.51.100.149/24 brd 198.51.100.255 scope global wan
 4: lan    inet 10.20.1.1/30 brd 10.20.1.3 scope global lan
 ===ROUTE===
-default via 10.99.99.240 dev wan proto static
+default via 198.51.100.254 dev wan proto static
 10.20.10.0/24 via 10.20.1.2 dev lan proto static
 `, detailedHD)
 
@@ -1681,7 +1700,7 @@ default via 10.99.99.240 dev wan proto static
 		Interfaces: []NetIfaceInfo{
 			{Name: "enp59s0f0", MAC: "6c:92:bf:10:22:00", MTU: "1600", State: "up", Speed: "10000Mb/s", IsPhysical: true},
 			{Name: "eth0_mgmt", MAC: "6c:92:bf:10:22:33", MTU: "1500", State: "up", PhysFN: "enp59s0f0", Addrs: []string{"10.20.10.1/24"}},
-			{Name: "eth1_float", MAC: "6c:92:bf:10:22:44", MTU: "1500", State: "up", PhysFN: "enp59s0f0", Addrs: []string{"169.254.139.1/24"}},
+			{Name: "eth1_float", MAC: "6c:92:bf:10:22:44", MTU: "1500", State: "up", PhysFN: "enp59s0f0", Addrs: []string{"10.20.39.1/24"}},
 			{Name: "eth5_gateway", MAC: "52:54:00:e5:f8:01", MTU: "1500", State: "up", Addrs: []string{"10.20.1.9/29"}},
 		},
 		OVS: OVSInfo{
@@ -4905,7 +4924,7 @@ UUID=aaaa-bbbb /data xfs defaults 0 0
 
 func TestPortableToolDisableEnableDelete(t *testing.T) {
 	oldHome := home
-	home = t.TempDir()
+	home = newTrustedTempDir(t)
 	defer func() { home = oldHome }()
 
 	curArch := arch()
