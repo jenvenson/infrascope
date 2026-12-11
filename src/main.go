@@ -477,16 +477,12 @@ func main() {
 	if len(token) < 24 {
 		log.Fatal("访问令牌至少24字符")
 	}
-	var nets []*net.IPNet
-	for _, v := range strings.Split(os.Getenv("INFRASCOPE_ALLOWED_CIDRS"), ",") {
-		if strings.TrimSpace(v) == "" {
-			continue
-		}
-		_, n, e := net.ParseCIDR(strings.TrimSpace(v))
-		if e != nil {
-			log.Fatal(e)
-		}
-		nets = append(nets, n)
+	var access accessPolicy
+	if access.allowed, e = parseCIDRList(os.Getenv("INFRASCOPE_ALLOWED_CIDRS")); e != nil {
+		log.Fatalf("INFRASCOPE_ALLOWED_CIDRS 配置错误：%v", e)
+	}
+	if access.trusted, e = parseCIDRList(os.Getenv("INFRASCOPE_TRUSTED_PROXIES")); e != nil {
+		log.Fatalf("INFRASCOPE_TRUSTED_PROXIES 配置错误：%v", e)
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
@@ -1227,15 +1223,7 @@ func main() {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("X-Frame-Options", "DENY")
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; img-src 'self' blob: data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
-		peer, _, _ := net.SplitHostPort(r.RemoteAddr)
-		ip := net.ParseIP(peer)
-		allowed := len(nets) == 0 || ip.IsLoopback()
-		for _, n := range nets {
-			if n.Contains(ip) {
-				allowed = true
-			}
-		}
-		if !allowed {
+		if !access.allow(r) {
 			fail(w, 403, "来源地址不在允许范围")
 			return
 		}

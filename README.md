@@ -61,6 +61,7 @@ sudo ./infrascope/install.sh --dir /opt/infrascope --restart --port 8765
 - `--dir <目录>`：安装目标目录（默认 `/opt/infrascope`，需 `root:root` 拥有且无组/其他写权限）
 - `--host <地址>` / `--port <端口>`：监听地址与端口（默认 `0.0.0.0:8765`）
 - `--token <令牌>`：显式指定访问令牌（不传则沿用已有 `data/server.token` 或自动生成 48 位随机十六进制令牌）
+- `--allowed-cidrs <列表>`：来源白名单，逗号分隔的 CIDR 或裸 IP（默认 `0.0.0.0/0`，即不限制来源；升级时未显式指定则沿用 `data/server.env` 中已有配置）
 - `--restart`：同步文件后安全重启服务
 - `--systemd`：写入并启用 `/etc/systemd/system/infrascope.service` 开机自启托管
 
@@ -104,7 +105,8 @@ sudo nginx -t && sudo systemctl reload nginx
   - `--version`：显示版本号并退出
 - **环境变量**：
   - `INFRASCOPE_TOKEN`：自定义访问令牌（至少 24 个字符；未设置时自动随机生成）
-  - `INFRASCOPE_ALLOWED_CIDRS`：允许访问控制台与 API 的逗号分隔 CIDR 列表
+  - `INFRASCOPE_ALLOWED_CIDRS`：允许访问控制台与 API 的逗号分隔 CIDR 列表（也接受裸 IP）。未设置时不做来源限制；通过 Nginx 反代时按代理写入的 `X-Forwarded-For` / `X-Real-IP` 还原真实客户端地址后再校验，两个头同时存在时需都落在白名单内
+  - `INFRASCOPE_TRUSTED_PROXIES`：可选，额外的可信反向代理地址列表（CIDR 或裸 IP）。仅当 TCP 对端属于该列表（回环地址始终可信）时才采信转发头，其余对端发来的 `X-Forwarded-For` / `X-Real-IP` 一律忽略。Nginx 与 InfraScope 分机部署时必须配置此项
   - `INFRASCOPE_MAX_REPORTS`：本地 `reports/` 目录保留的最近报告上限
 
 ---
@@ -201,7 +203,7 @@ infrascope/
 ## 安全模型与使用边界
 
 1. **纯只读与最小变更**：所有主机、容器、KVM、计算节点及交换机采集均遵循只读原则，不在目标机安装守护进程或内核驱动。
-2. **令牌与网络边界**：全接口强制校验访问令牌（恒定时间比对）；默认绑定 `127.0.0.1`，开放局域网或管理网段监听时应配合 `INFRASCOPE_ALLOWED_CIDRS`、受控 VPN 或主机防火墙使用（当前版本未内置 TLS/HTTPS 与多用户角色权限分离，请勿将普通 HTTP 端口直接暴露至公网）。
+2. **令牌与网络边界**：全接口强制校验访问令牌（恒定时间比对）；默认绑定 `127.0.0.1`，开放局域网或管理网段监听时应配合 `INFRASCOPE_ALLOWED_CIDRS`、受控 VPN 或主机防火墙使用（当前版本未内置 TLS/HTTPS 与多用户角色权限分离，请勿将普通 HTTP 端口直接暴露至公网）。经 Nginx 反代时来源校验基于代理转发的客户端地址，因此反代链路本身必须是可信的；Nginx 与 InfraScope 分机部署时需用 `INFRASCOPE_TRUSTED_PROXIES` 显式登记代理地址。
 3. **凭据与工具信任链保护**：交换机密码/SNMP 团体字、`thresholds.json`、`environment.json`、`metrics_history.jsonl`、`switch_err_baseline.json` 均以 `0600` 原子写入保存；`tools/` 下所有二进制受属主及非组/其他写权限校验保护，防止非授权篡改或提权执行。
 
 ---

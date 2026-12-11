@@ -213,6 +213,7 @@ TARGET_DIR="/opt/infrascope"
 HOST="0.0.0.0"
 PORT="8765"
 TOKEN="${INFRASCOPE_TOKEN:-}"
+CIDRS="${INFRASCOPE_ALLOWED_CIDRS:-}"
 DO_RESTART=0
 DO_SYSTEMD=0
 SKIP_VERIFY=0
@@ -230,6 +231,8 @@ InfraScope 生产环境离线安装 / 升级脚本
   --port <端口>        --restart / --systemd 时监听端口（默认: 8765）
   --host <地址>        --restart / --systemd 时监听地址（默认: 0.0.0.0）
   --token <访问令牌>   指定访问令牌（若不传则沿用已有或自动生成随机令牌）
+  --allowed-cidrs <列表>  来源白名单，逗号分隔的 CIDR 或 IP（默认: 0.0.0.0/0，即不限制来源；
+                        升级时若未显式指定则沿用 data/server.env 中已有配置）
   --restart            安装/升级后安全重启服务（保留 data/ 与 reports/ 历史记录）
   --systemd            写入并启用 /etc/systemd/system/infrascope.service 开机自启托管
   --hub-only           以纯多集群总控模式运行（写入 INFRASCOPE_HUB_ONLY=1，不监控主控机自身）
@@ -247,6 +250,7 @@ while [[ $# -gt 0 ]]; do
     --port) PORT="${2:-}"; shift 2 ;;
     --host) HOST="${2:-}"; shift 2 ;;
     --token) TOKEN="${2:-}"; shift 2 ;;
+    --allowed-cidrs) CIDRS="${2:-}"; shift 2 ;;
     --restart) DO_RESTART=1; shift ;;
     --systemd) DO_SYSTEMD=1; shift ;;
     --hub-only) HUB_ONLY=1; shift ;;
@@ -332,7 +336,15 @@ if [[ $DO_SYSTEMD -eq 1 || $DO_RESTART -eq 1 ]]; then
   if [[ $HUB_ONLY -eq 0 && -f "$TARGET_DIR/data/server.env" ]] && grep -q '^INFRASCOPE_HUB_ONLY=1$' "$TARGET_DIR/data/server.env"; then
     HUB_ONLY=1
   fi
-  printf 'INFRASCOPE_TOKEN=%s\nINFRASCOPE_ALLOWED_CIDRS=0.0.0.0/0\n' "$TOKEN" > "$TARGET_DIR/data/server.env"
+  # 白名单优先级：--allowed-cidrs / 环境变量 > 升级前 data/server.env 中的已有值 > 不限制来源。
+  # 保留已有值是为了避免升级时静默覆盖运维手工配置的来源限制。
+  if [[ -z "$CIDRS" && -f "$TARGET_DIR/data/server.env" ]]; then
+    CIDRS="$(grep -E '^INFRASCOPE_ALLOWED_CIDRS=' "$TARGET_DIR/data/server.env" | tail -n 1 | cut -d= -f2- || true)"
+  fi
+  if [[ -z "$CIDRS" ]]; then
+    CIDRS="0.0.0.0/0"
+  fi
+  printf 'INFRASCOPE_TOKEN=%s\nINFRASCOPE_ALLOWED_CIDRS=%s\n' "$TOKEN" "$CIDRS" > "$TARGET_DIR/data/server.env"
   if [[ $HUB_ONLY -eq 1 ]]; then
     printf 'INFRASCOPE_HUB_ONLY=1\n' >> "$TARGET_DIR/data/server.env"
   fi
@@ -392,7 +404,7 @@ UNIT
     STOP_LEGACY_PROC
     (
       cd "$TARGET_DIR"
-      INFRASCOPE_TOKEN="$TOKEN" INFRASCOPE_ALLOWED_CIDRS="0.0.0.0/0" INFRASCOPE_HUB_ONLY="$HUB_ONLY" setsid "$TARGET_DIR/run.sh" --host "$HOST" --port "$PORT" >"$TARGET_DIR/data/server.log" 2>&1 </dev/null &
+      INFRASCOPE_TOKEN="$TOKEN" INFRASCOPE_ALLOWED_CIDRS="$CIDRS" INFRASCOPE_HUB_ONLY="$HUB_ONLY" setsid "$TARGET_DIR/run.sh" --host "$HOST" --port "$PORT" >"$TARGET_DIR/data/server.log" 2>&1 </dev/null &
       echo $! > "$TARGET_DIR/data/server.pid"
     )
     sleep 1

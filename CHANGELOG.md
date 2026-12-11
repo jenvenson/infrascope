@@ -2,6 +2,14 @@
 
 本项目遵循语义化版本规范，本文件记录公开版本的主要演进内容。
 
+## [Unreleased]
+
+### 安全
+- **修复反向代理部署下来源白名单失效**：此前回环地址被无条件放行，按推荐方式「监听 `127.0.0.1` + Nginx 反代」部署时，`INFRASCOPE_ALLOWED_CIDRS` 会被整体绕过。现改为：TCP 对端为回环地址或可信代理时，按 `X-Forwarded-For`（从右向左跳过可信代理）与 `X-Real-IP` 还原真实客户端地址后校验，两者需同时满足白名单；非可信对端发来的转发头一律忽略，转发头无法解析时拒绝访问。本机直接访问（无转发头）仍放行。
+- 新增 `INFRASCOPE_TRUSTED_PROXIES` 环境变量，用于 Nginx 与 InfraScope 分机部署时登记可信代理地址。
+- `INFRASCOPE_ALLOWED_CIDRS` / `INFRASCOPE_TRUSTED_PROXIES` 支持裸 IP；`0.0.0.0/0` 视为不限制来源，同时覆盖 IPv6 客户端。
+- **安装脚本不再覆盖已配置的来源白名单**：`install.sh` 此前每次安装/升级都会把 `data/server.env` 的 `INFRASCOPE_ALLOWED_CIDRS` 重写为 `0.0.0.0/0`（非 systemd 启动路径更是直接写死），导致运维手工配置的来源限制在升级后静默失效。现改为优先级 `--allowed-cidrs` / 同名环境变量 > 升级前已有配置 > `0.0.0.0/0` 默认值，并新增 `--allowed-cidrs` 安装选项。
+
 ## [v1.0.0] - 2026-12-09（首个公开开源版本）
 
 ### 核心能力

@@ -12,7 +12,7 @@ InfraScope 在设计上遵循以下安全红线：
 
 1. **纯只读诊断**：采集宿主机、RAID/磁盘、GPU、KVM、容器及接入交换机（SSH PTY / SNMP v2c）状态时，不安装内核模块或持久化探针，不修改系统与设备配置。
 2. **零第三方 Go 模块依赖**：仅依赖 Go 标准库，消除第三方依赖供应链投毒风险。
-3. **默认回环监听与反代建议**：服务端默认仅绑定 `127.0.0.1:8765`；生产环境应通过 Nginx/HTTPS 反向代理、受控 VPN 或 `INFRASCOPE_ALLOWED_CIDRS` 进行网络边界隔离，切勿将 HTTP 端口直接暴露至公网。
+3. **默认回环监听与反代建议**：服务端默认仅绑定 `127.0.0.1:8765`；生产环境应通过 Nginx/HTTPS 反向代理、受控 VPN 或 `INFRASCOPE_ALLOWED_CIDRS` 进行网络边界隔离，切勿将 HTTP 端口直接暴露至公网。配置 `INFRASCOPE_ALLOWED_CIDRS` 且经反代访问时，来源判定基于代理写入的 `X-Forwarded-For` / `X-Real-IP`，仅当 TCP 对端是回环地址或 `INFRASCOPE_TRUSTED_PROXIES` 登记的代理时才采信；非可信对端伪造的转发头不会生效。
 4. **认证与多集群隔离**：
    - 全 API 强制检验 `Authorization: Bearer <token>`（恒定时间比对，至少 24 字符）。
    - 多集群代理接口 `/api/cluster-proxy/<id>/api/...` 仅转发至已登记在 `data/clusters.json` 的集群 ID，远端令牌仅以 `0600` 权限持久化于主控节点，绝不回传浏览器，并自动拦截云主机元数据 SSRF 地址。
